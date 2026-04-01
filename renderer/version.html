@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACP App</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+            padding: 32px 36px;
+            max-width: 520px;
+            width: 92%;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(102, 126, 234, 0.08);
+            color: #4c51bf;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .version-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        .version-label {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .version-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2b6cb0;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 11px 18px;
+            border-radius: 10px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 18px rgba(102, 126, 234, 0.45);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: #edf2f7;
+            color: #4a5568;
+            border: 1px solid #cbd5e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .status-message {
+            margin-top: 14px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .status-success {
+            background: #e6fffa;
+            color: #285e61;
+            border: 1px solid #b2f5ea;
+        }
+
+        .status-error {
+            background: #fff5f5;
+            color: #c53030;
+            border: 1px solid #fed7d7;
+        }
+
+        .status-info {
+            background: #ebf8ff;
+            color: #2b6cb0;
+            border: 1px solid #bee3f8;
+        }
+
+        .update-progress-container {
+            margin-top: 18px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .update-progress-label {
+            font-size: 13px;
+            color: #4a5568;
+            margin-bottom: 6px;
+        }
+
+        .update-progress-bar-wrapper {
+            width: 100%;
+            background-color: #edf2f7;
+            border-radius: 999px;
+            overflow: hidden;
+            height: 10px;
+        }
+
+        .update-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #667eea, #9f7aea);
+            transition: width 0.2s ease-out;
+        }
+
+        .update-progress-text {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #718096;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title-group">
+                <div class="logo">CACP App</div>
+                <div class="subtitle">版本信息 &amp; 手动更新</div>
+            </div>
+            <div class="badge">安全稳定</div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">当前版本</div>
+            <div class="version-row">
+                <div class="version-label">应用版本号</div>
+                <div class="version-value" id="versionValue">加载中…</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">更新</div>
+            <div class="button-group">
+                <button class="btn btn-secondary" id="backBtn">返回主界面</button>
+                <button class="btn btn-primary" id="checkUpdateBtn">检查更新</button>
+            </div>
+            <div class="status-message status-info" id="statusMessage"></div>
+
+            <div class="update-progress-container" id="updateProgressContainer" style="display: none;">
+                <div class="update-progress-label">更新下载进度</div>
+                <div class="update-progress-bar-wrapper">
+                    <div class="update-progress-bar" id="updateProgressBar"></div>
+                </div>
+                <div class="update-progress-text" id="updateProgressText"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        function showMessage(message, type = 'info') {
+            const el = document.getElementById('statusMessage');
+            if (!el) return;
+
+            el.textContent = message;
+            el.className = `status-message status-${type}`;
+            el.style.display = 'block';
+        }
+
+        async function loadVersion() {
+            try {
+                const version = await ipcRenderer.invoke('get-app-version');
+                const el = document.getElementById('versionValue');
+                el.textContent = version || '未知';
+            } catch (e) {
+                console.error('获取版本号失败', e);
+                const el = document.getElementById('versionValue');
+                el.textContent = '获取失败';
+            }
+        }
+
+        document.getElementById('backBtn').addEventListener('click', () => {
+            ipcRenderer.send('navigate-to-main');
+        });
+
+        document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
+            try {
+                showMessage('正在检查更新…', 'info');
+                const res = await ipcRenderer.invoke('check-for-updates');
+                if (res && res.ok === false) {
+                    if (res.error === 'unreachable') {
+                        showMessage('更新服务器不可达，已跳过更新检查', 'error');
+                    } else if (res.error === 'not_packaged') {
+                        showMessage('当前为开发模式（未打包），不会执行真实更新检查', 'info');
+                    } else {
+                        showMessage(`检查更新失败：${res.error}`, 'error');
+                    }
+                } else {
+                    // 真正有无更新，会通过主进程弹窗提示
+                    showMessage('已发起更新检查，如有新版本将弹出提示。', 'success');
+                }
+            } catch (e) {
+                console.error('检查更新失败', e);
+                showMessage('检查更新失败，请稍后再试。', 'error');
+            }
+        });
+
+        // 监听更新下载进度
+        ipcRenderer.on('update-download-progress', (_event, progress) => {
+            const container = document.getElementById('updateProgressContainer');
+            const bar = document.getElementById('updateProgressBar');
+            const text = document.getElementById('updateProgressText');
+            if (!container || !bar || !text) return;
+
+            container.style.display = 'block';
+
+            const percent = Math.max(0, Math.min(100, progress?.percent || 0));
+            bar.style.width = `${percent.toFixed(0)}%`;
+
+            const transferredMB = progress?.transferred ? (progress.transferred / (1024 * 1024)) : 0;
+            const totalMB = progress?.total ? (progress.total / (1024 * 1024)) : 0;
+            const speedKB = progress?.bytesPerSecond ? (progress.bytesPerSecond / 1024) : 0;
+
+            const parts = [`${percent.toFixed(0)}%`];
+            if (totalMB > 0) {
+                parts.push(`${transferredMB.toFixed(1)} / ${totalMB.toFixed(1)} MB`);
+            }
+            if (speedKB > 0) {
+                if (speedKB > 1024) {
+                    parts.push(`${(speedKB / 1024).toFixed(1)} MB/s`);
+                } else {
+                    parts.push(`${speedKB.toFixed(0)} KB/s`);
+                }
+            }
+
+            text.textContent = parts.join(' · ');
+        });
+
+        // 监听更新下载完成
+        ipcRenderer.on('update-download-completed', (_event, info) => {
+            const container = document.getElementById('updateProgressContainer');
+            const bar = document.getElementById('updateProgressBar');
+            const text = document.getElementById('updateProgressText');
+            if (!container || !bar || !text) return;
+
+            container.style.display = 'block';
+            bar.style.width = '100%';
+            text.textContent = `下载完成${info?.version ? '，版本 ' + info.version : ''}，请按弹出的提示选择是否立即安装。`;
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVersion();
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACP App</title>
+    <style>
+        /* 默认方案：窗口完全自适应 + 不滚动（不显示滚动条，不能滚动） */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /*
+        如果想允许滚轮滚动，但不想看到滚动条，把上面的 html, body 块注释掉，
+        然后启用下面这一段"隐藏滚动条但允许滚动"的写法：
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;              !* 允许滚动 *!
+            scrollbar-width: none;       !* Firefox 隐藏滚动条 *!
+            -ms-overflow-style: none;    !* IE/旧 Edge 隐藏滚动条 *!
+        }
+
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+            display: none;               !* Chrome/Safari/新 Edge 隐藏滚动条 *!
+        }
+        */
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .test-btn {
+            background: rgba(255, 193, 7, 0.8);
+            border: 1px solid rgba(255, 193, 7, 0.9);
+            color: #333;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-right: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .test-btn:hover {
+            background: rgba(255, 193, 7, 1);
+        }
+
+        .iframe-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #remoteFrame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: #666;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e1e5e9;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .config-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .config-hint a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .config-hint a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">📚 Tongshu App</div>
+        <div class="user-info">
+            <span><span class="status-indicator"></span>已登录</span>
+            <span id="username">用户</span>
+            <button class="test-btn" id="testOpenBtn" title="调试：直接打开分屏">测试打开</button>
+            <button class="test-btn" id="testCloseBtn" title="调试：直接关闭分屏">测试关闭</button>
+            <button class="logout-btn" id="logoutBtn">退出登录</button>
+        </div>
+    </div>
+
+    <div class="iframe-container">
+        <!-- 加载提示 -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-spinner"></div>
+            <div id="loadingText">正在加载页面...</div>
+        </div>
+
+        <!-- 配置提示（当未配置主页URL时显示） -->
+        <div class="config-hint" id="configHint" style="display: none;">
+            请先在 <a href="#" id="configLink">配置页面</a> 设置主页URL
+        </div>
+
+        <!-- 远程网页 iframe -->
+        <iframe id="remoteFrame" style="display: none;"></iframe>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        // ============================================================
+        // BroadcastChannel 通信管理器
+        // 页面 A (iframe) 和 页面 B (独立窗口) 通过此通道通信
+        // ============================================================
+        let bcChannel = null;
+
+        // 获取用户信息
+        async function loadUserData() {
+            try {
+                const userData = await ipcRenderer.invoke('get-user-data');
+                if (userData && userData.username) {
+                    document.getElementById('username').textContent = userData.username;
+                }
+            } catch (error) {
+                console.error('获取用户数据失败:', error);
+            }
+        }
+
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (confirm('确定要退出登录吗？')) {
+                ipcRenderer.send('logout');
+            }
+        });
+
+        // 测试按钮 - 直接在 main.html 中触发分屏
+        document.getElementById('testOpenBtn').addEventListener('click', async () => {
+            console.log('[main.html] 测试按钮点击: 打开分屏');
+            try {
+                const result = await ipcRenderer.invoke('open-split-display');
+                console.log('[main.html] 测试打开结果:', result);
+            } catch (error) {
+                console.error('[main.html] 测试打开失败:', error);
+            }
+        });
+
+        document.getElementById('testCloseBtn').addEventListener('click', async () => {
+            console.log('[main.html] 测试按钮点击: 关闭分屏');
+            try {
+                await ipcRenderer.invoke('close-split-display');
+                console.log('[main.html] 测试关闭成功');
+            } catch (error) {
+                console.error('[main.html] 测试关闭失败:', error);
+            }
+        });
+
+        // 打开配置页面
+        document.getElementById('configLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            ipcRenderer.send('open-config-page');
+        });
+
+        // 加载远程页面
+        async function loadRemotePage() {
+            try {
+                const config = await ipcRenderer.invoke('get-config');
+                const mainUrl = config.mainUrl;
+
+                const loadingOverlay = document.getElementById('loadingOverlay');
+                const loadingText = document.getElementById('loadingText');
+                const configHint = document.getElementById('configHint');
+                const remoteFrame = document.getElementById('remoteFrame');
+
+                // 检查是否配置了主页URL
+                if (!mainUrl || mainUrl === 'renderer/main.html') {
+                    loadingText.textContent = '请在配置页面设置主页URL';
+                    configHint.style.display = 'block';
+                    return;
+                }
+
+                // 检查是否是远程URL
+                if (!mainUrl.startsWith('http')) {
+                    // 本地文件，直接用 iframe 加载
+                    loadingText.textContent = '正在加载本地页面...';
+                    remoteFrame.src = mainUrl;
+                } else {
+                    // 远程URL
+                    loadingText.textContent = '正在加载远程页面...';
+                    remoteFrame.src = mainUrl;
+                }
+
+                // iframe 加载完成
+                remoteFrame.onload = function() {
+                    loadingOverlay.style.display = 'none';
+                    remoteFrame.style.display = 'block';
+                    configHint.style.display = 'none';
+                    console.log('远程页面加载完成:', mainUrl);
+
+                    // 向 iframe 注入通信脚本
+                    injectBridgeToFrame();
+                };
+
+                // iframe 加载出错
+                remoteFrame.onerror = function() {
+                    loadingText.textContent = '页面加载失败，请检查URL是否正确';
+                    configHint.style.display = 'block';
+                };
+
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                document.getElementById('loadingText').textContent = '加载配置失败';
+            }
+        }
+
+        // 向 iframe 内的页面注入通信桥脚本
+        function injectBridgeToFrame() {
+            const remoteFrame = document.getElementById('remoteFrame');
+            if (!remoteFrame || !remoteFrame.contentWindow) {
+                console.warn('[main.html] iframe 未找到');
+                return;
+            }
+
+            console.log('[main.html] iframe src:', remoteFrame.src);
+
+            const bridgeScript = `
+                (function() {
+                    if (window.__CACP_BRIDGE_INJECTED__) {
+                        console.log('[iframe] Bridge 已注入，跳过');
+                        return;
+                    }
+                    window.__CACP_BRIDGE_INJECTED__ = true;
+
+                    console.log('[iframe] 初始化 CACP Shell 通信桥');
+
+                    // 监听来自 iframe 内部的消息
+                    window.addEventListener('message', function(event) {
+                        console.log('[iframe] 收到消息:', event.data);
+                        // 转发给父窗口（main.html）
+                        if (event.data && event.data.type) {
+                            window.parent.postMessage(event.data, '*');
+                        }
+                    });
+
+                    // 创建全局控制函数（供 Vue 页面调用）
+                    // 方式1: 直接调用 Electron API
+                    window.openImageDisplay = function() {
+                        console.log('[iframe] openImageDisplay 被调用');
+                        window.parent.postMessage({ type: 'OPEN_PAGE_B' }, '*');
+                    };
+                    window.closeImageDisplay = function() {
+                        console.log('[iframe] closeImageDisplay 被调用');
+                        window.parent.postMessage({ type: 'CLOSE_PAGE_B' }, '*');
+                    };
+                    window.sendImageParam = function(params) {
+                        console.log('[iframe] sendImageParam 被调用:', params);
+                        window.parent.postMessage({ type: 'SEND_DATA_TO_B', payload: params }, '*');
+                    };
+
+                    // 方式2: 使用 CACP_SHELL 对象
+                    window.CACP_SHELL = {
+                        openSplitDisplay: function() { window.openImageDisplay(); },
+                        closeSplitDisplay: function() { window.closeImageDisplay(); },
+                        sendImageParam: function(params) { window.sendImageParam(params); }
+                    };
+
+                    // 拦截 pageCommunication.sendMessage('openPage', ...) 的调用
+                    // 直接通过 IPC 调用主进程 ChildWindowManager，完全不经过 main.html
+                    if (window.pageCommunication && window.pageCommunication.sendMessage) {
+                        var _origSendMsg = window.pageCommunication.sendMessage.bind(window.pageCommunication);
+                        window.pageCommunication.sendMessage = function(channel, data) {
+                            if (channel === 'openPage' && data && data.page) {
+                                try {
+                                    var ipcRenderer = require('electron').ipcRenderer;
+                                    ipcRenderer.invoke('openPage', data);
+                                } catch (e) {
+                                    console.warn('[iframe] IPC call failed:', e.message);
+                                    _origSendMsg(channel, data);
+                                }
+                                return;
+                            }
+                            _origSendMsg(channel, data);
+                        };
+                    }
+
+                    // 方式3: 监听来自页面B的消息
+                    window.addEventListener('message', function(event) {
+                        if (event.data && event.data.type === 'DATA_FROM_B') {
+                            console.log('[iframe] 收到来自页面B的数据:', event.data.payload);
+                            window.dispatchEvent(new CustomEvent('cacp-data-from-b', {
+                                detail: event.data.payload
+                            }));
+                        } else if (event.data && event.data.type === 'PAGE_B_CLOSED') {
+                            console.log('[iframe] 页面B已关闭');
+                            window.dispatchEvent(new CustomEvent('cacp-page-b-closed'));
+                        }
+                    });
+
+                    console.log('[iframe] CACP Shell 通信桥初始化完成');
+                    console.log('[iframe] 可用函数: openImageDisplay(), closeImageDisplay(), sendImageParam(params)');
+                    console.log('[iframe] 可监听事件: cacp-data-from-b, cacp-page-b-closed');
+                })();
+            `;
+
+            try {
+                // 检查是否可以访问 iframe 的 document
+                console.log('[main.html] 尝试注入脚本到 iframe');
+                const testAccess = remoteFrame.contentDocument;
+                if (!testAccess) {
+                    console.warn('[main.html] 无法访问 iframe document（跨域限制）');
+                    console.log('[main.html] ====== 请在远程网页中添加以下代码 ======');
+                    console.log(bridgeScript);
+                    console.log('[main.html] ====== 代码结束 ======');
+                    return;
+                }
+
+                const script = testAccess.createElement('script');
+                script.textContent = bridgeScript;
+                testAccess.head.appendChild(script);
+                console.log('[main.html] 通信桥脚本已注入到 iframe');
+            } catch (error) {
+                console.warn('[main.html] 无法注入脚本到 iframe（跨域限制）:', error.message);
+                console.log('[main.html] ====== 请在远程网页中添加以下代码 ======');
+                console.log(bridgeScript);
+                console.log('[main.html] ====== 代码结束 ======');
+            }
+        }
+
+        // BroadcastChannel 通信（与页面B同源通信）
+        // bcChannel 已在顶层声明，此处不再重复声明
+
+        // 初始化 BroadcastChannel
+        function initBroadcastChannel() {
+            try {
+                bcChannel = new BroadcastChannel('cacp-app-channel');
+                console.log('[main.html] BroadcastChannel 已创建');
+
+                // 监听来自页面B的消息
+                bcChannel.onmessage = (event) => {
+                    console.log('[main.html] BroadcastChannel 收到消息:', event.data);
+                    handlePageBMessage(event.data);
+                };
+
+                // 监听来自 iframe 的 postMessage（页面A -> main.html）
+                window.addEventListener('message', (event) => {
+                    // 忽略来自非同源的消息
+                    if (!event.data || typeof event.data !== 'object') return;
+                    console.log('[main.html] postMessage 收到消息:', event.data);
+                    handlePageAMessage(event.data);
+                });
+
+                console.log('[main.html] BroadcastChannel 初始化完成');
+            } catch (error) {
+                console.error('[main.html] BroadcastChannel 初始化失败:', error);
+            }
+        }
+
+        // 处理来自页面A（iframe内）的消息
+        function handlePageAMessage(data) {
+            if (!data || !data.type) return;
+
+            switch (data.type) {
+                case 'OPEN_PAGE_B':
+                    // 页面A请求打开页面B
+                    console.log('[main.html] 页面A请求打开页面B');
+                    openPageB().then(result => {
+                        if (result && !result.success && result.error) {
+                            alert('打开影像件失败：' + result.error);
+                        }
+                    });
+                    break;
+
+                case 'CLOSE_PAGE_B':
+                    // 页面A请求关闭页面B
+                    console.log('[main.html] 页面A请求关闭页面B');
+                    closePageB();
+                    break;
+
+                case 'SEND_DATA_TO_B':
+                    // 页面A发送数据给页面B
+                    console.log('[main.html] 页面A发送数据给页面B:', data.payload);
+                    sendDataToPageB(data.payload);
+                    break;
+            }
+        }
+
+        // 处理来自页面B的消息
+        function handlePageBMessage(data) {
+            if (!data || !data.type) return;
+
+            switch (data.type) {
+                case 'PAGE_B_READY':
+                    // 页面B已准备好
+                    console.log('[main.html] 页面B已准备好');
+                    // 可以发送初始数据给页面B
+                    break;
+
+                case 'PAGE_B_CLOSED':
+                    // 页面B已关闭
+                    console.log('[main.html] 页面B已关闭');
+                    window.dispatchEvent(new CustomEvent('page-b-closed'));
+                    break;
+
+                case 'DATA_FROM_B':
+                    // 页面B发送数据给页面A
+                    console.log('[main.html] 页面B发送数据:', data.payload);
+                    // 转发给 iframe
+                    const remoteFrame = document.getElementById('remoteFrame');
+                    if (remoteFrame && remoteFrame.contentWindow) {
+                        try {
+                            remoteFrame.contentWindow.postMessage({
+                                type: 'DATA_FROM_B',
+                                payload: data.payload
+                            }, '*');
+                        } catch (e) {
+                            console.warn('[main.html] 无法转发消息到 iframe:', e.message);
+                        }
+                    }
+                    break;
+            }
+        }
+
+        // 向页面B发送数据
+        function sendDataToPageB(data) {
+            if (bcChannel) {
+                bcChannel.postMessage({
+                    type: 'DATA_FROM_A',
+                    payload: data
+                });
+            }
+        }
+
+        // 页面A打开页面B
+        window.openPageB = async function() {
+            console.log('[main.html] 打开页面B');
+            return await ipcRenderer.invoke('open-split-display');
+        };
+
+        // 页面A关闭页面B
+        window.closePageB = async function() {
+            console.log('[main.html] 关闭页面B');
+            return await ipcRenderer.invoke('close-split-display');
+        };
+
+        // 监听来自主进程的消息（页面B关闭时）
+        ipcRenderer.on('page-b-closed', () => {
+            console.log('[main.html] 页面B已关闭');
+            // 通知页面A
+            const remoteFrame = document.getElementById('remoteFrame');
+            if (remoteFrame && remoteFrame.contentWindow) {
+                try {
+                    remoteFrame.contentWindow.postMessage({ type: 'PAGE_B_CLOSED' }, '*');
+                } catch (e) {
+                    console.warn('[main.html] 无法通知 iframe:', e.message);
+                }
+            }
+            // 通知 BroadcastChannel
+            if (bcChannel) {
+                bcChannel.postMessage({ type: 'PAGE_B_CLOSED' });
+            }
+        });
+
+        // 监听来自 iframe 的消息
+        window.addEventListener('message', async function(event) {
+            // 已在 initBroadcastChannel 中处理
+        });
+
+        // 监听来自主进程的消息（页面B -> 页面A）
+        ipcRenderer.on('message-from-page-b', (event, data) => {
+            console.log('[main.html] 收到来自页面B的消息:', data);
+            // 通过 BroadcastChannel 转发给其他页面
+            if (bcChannel) {
+                bcChannel.postMessage(data);
+            }
+            // 触发自定义事件，让页面A的代码可以响应
+            window.dispatchEvent(new CustomEvent('cacp-message-from-b', { detail: data }));
+
+            // 如果页面A有 iframe，尝试转发给 iframe
+            const remoteFrame = document.getElementById('remoteFrame');
+            if (remoteFrame && remoteFrame.contentWindow) {
+                try {
+                    remoteFrame.contentWindow.postMessage({
+                        type: 'CACP_MESSAGE_FROM_B',
+                        data: data
+                    }, '*');
+                } catch (e) {
+                    console.warn('[main.html] 无法转发消息到 iframe（跨域）:', e.message);
+                }
+            }
+        });
+
+        // 向页面B发送消息（页面A -> 页面B）
+        window.sendMessageToPageB = async function(data) {
+            console.log('[main.html] 发送消息到页面B:', data);
+            ipcRenderer.send('broadcast-to-page-b', data);
+            // 同时通过 BroadcastChannel 发送
+            if (bcChannel) {
+                bcChannel.postMessage({
+                    type: 'DATA_FROM_A',
+                    payload: data
+                });
+            }
+        };
+
+        // 监听页面B的显示状态变化
+        ipcRenderer.on('page-b-status-changed', (event, isVisible) => {
+            console.log('[main.html] 页面B显示状态变化:', isVisible);
+            window.dispatchEvent(new CustomEvent('cacp-page-b-status', { detail: isVisible }));
+        });
+
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('主界面加载完成');
+            loadUserData();
+            loadRemotePage();
+            initBroadcastChannel();
+        });
+    </script>
+</body>
+</html>

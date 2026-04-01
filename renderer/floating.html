@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACP App</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            overflow: hidden;
+        }
+        
+        #floating-widget {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #floating-widget::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        #floating-widget:hover {
+            transform: scale(1.15) translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            cursor: grab;
+        }
+        
+        #floating-widget:hover::before {
+            opacity: 1;
+        }
+        
+        #floating-widget:hover .widget-icon {
+            transform: scale(1.1) rotate(5deg);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        #floating-widget:active {
+            cursor: grabbing;
+            transform: scale(1.05) translateY(1px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.1s ease;
+        }
+        
+        #floating-widget:active .widget-icon {
+            transform: scale(0.95) rotate(-2deg);
+        }
+        
+        .widget-icon {
+            font-size: 24px;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .pulse {
+            animation: pulse 3s infinite;
+        }
+        
+        .breathe {
+            animation: breathe 4s ease-in-out infinite;
+        }
+        
+        .float {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            }
+            50% {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3), 0 0 0 8px rgba(102, 126, 234, 0.15);
+            }
+            100% {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            }
+        }
+        
+        @keyframes breathe {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-3px);
+            }
+        }
+        
+        /* 点击波纹效果 */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            pointer-events: none;
+        }
+        
+        @keyframes ripple {
+            to {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        
+        /* 鼠标移入时的发光效果 */
+        #floating-widget:hover {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from {
+                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            }
+            to {
+                box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 20px rgba(102, 126, 234, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="floating-widget" class="pulse">
+        <div class="widget-icon">📚</div>
+    </div>
+
+    <script>
+        // 悬浮框交互逻辑已在主进程中处理
+        console.log('悬浮框已加载');
+        
+        // 添加点击波纹效果
+        document.getElementById('floating-widget').addEventListener('click', function(e) {
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+            
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            ripple.classList.add('ripple');
+            
+            this.appendChild(ripple);
+            
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+        
+        // 动态切换动画效果
+        let animationIndex = 0;
+        const animations = ['pulse', 'breathe', 'float'];
+        
+        setInterval(() => {
+            const widget = document.getElementById('floating-widget');
+            widget.classList.remove(...animations);
+            widget.classList.add(animations[animationIndex]);
+            animationIndex = (animationIndex + 1) % animations.length;
+        }, 10000); // 每10秒切换一次动画
+    </script>
+</body>
+</html>

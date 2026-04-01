@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACP App</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-y: auto;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            margin: 20px auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input[type="text"], input[type="url"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            box-sizing: border-box;
+        }
+        
+        input[type="text"]:focus, input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* 移除 URL 输入框的 HTML5 验证样式 */
+        input[type="url"]:invalid {
+            box-shadow: none;
+        }
+        
+        .url-input {
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #666;
+            border: 2px solid #e1e5e9;
+        }
+        
+        .btn-secondary:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+        
+        .status-message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+        
+        .example-urls {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .example-urls h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .example-urls p {
+            margin: 5px 0;
+            font-size: 12px;
+            color: #666;
+            font-family: 'Courier New', monospace;
+        }
+
+        .update-progress-container {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px dashed #e1e5e9;
+        }
+
+        .update-progress-bar-wrapper {
+            width: 100%;
+            background-color: #f1f3f5;
+            border-radius: 999px;
+            overflow: hidden;
+            height: 10px;
+            margin-top: 8px;
+        }
+
+        .update-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.2s ease-out;
+        }
+
+        .update-progress-text {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">⚙️ 配置</div>
+            <div class="subtitle">设置登录页面和主页面URL</div>
+        </div>
+        
+        <form id="configForm">
+            <div class="form-group">
+                <label for="loginUrl">登录页面URL</label>
+                <input type="text" id="loginUrl" name="loginUrl" class="url-input" placeholder="https://example.com/login 或 renderer/index.html">
+                <div class="help-text">支持本地文件路径（如：renderer/index.html）或网络URL（如：https://example.com/login）</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="mainUrl">主页面URL</label>
+                <input type="text" id="mainUrl" name="mainUrl" class="url-input" placeholder="https://example.com/main 或 renderer/main.html">
+                <div class="help-text">支持本地文件路径（如：renderer/main.html）或网络URL（如：https://example.com/main）</div>
+            </div>
+
+            <div class="form-group" style="margin-top: 28px; padding-top: 20px; border-top: 1px dashed #e1e5e9;">
+                <label style="font-size: 15px; color: #667eea;">📺 分屏展示</label>
+                <div class="help-text" style="margin-bottom: 12px;">双屏时：交易页在主屏，影像件在副屏；单屏时：影像件浮在交易页上层</div>
+            </div>
+            <div class="form-group">
+                <label for="transactionUrl">交易页面URL</label>
+                <input type="text" id="transactionUrl" name="transactionUrl" class="url-input" placeholder="http://example.com/transaction 或 renderer/main.html">
+                <div class="help-text">分屏时主窗口显示的页面，默认与主页面相同。支持 HTTP/HTTPS URL（如：<code>http://example.com/transaction</code>）或本地文件路径（如：<code>renderer/main.html</code>）</div>
+            </div>
+            <div class="form-group">
+                <label for="imageUrl">影像件页面URL</label>
+                <input type="text" id="imageUrl" name="imageUrl" class="url-input" placeholder="http://example.com/images 或 renderer/image.html">
+                <div class="help-text">分屏时副窗口/浮层显示的页面，必填才能使用分屏展示。支持 HTTP/HTTPS URL（如：<code>http://example.com/images</code>）或本地文件路径（如：<code>renderer/image.html</code>）。如果使用本地模板，交易页面可通过 <code>ipcRenderer.send('split-display-send-image-param', { id: 'xxx' })</code> 传递参数以显示对应影像件。主屏关闭时副屏会自动关闭。</div>
+                <button type="button" class="btn btn-secondary" id="openSplitDisplayBtn" style="margin-top: 8px; flex: none;">立即打开分屏</button>
+            </div>
+
+            <div class="form-group">
+                <label for="updateFeedUrl">更新服务器地址（用于自动更新）</label>
+                <input type="url" id="updateFeedUrl" name="updateFeedUrl" class="url-input" placeholder="http://127.0.0.1:3000/update/">
+                <div class="help-text">必须以 <strong>/</strong> 结尾。应用启动时会访问 <code>latest.yml</code> 判断是否可达；不可达则跳过更新检查。</div>
+            </div>
+
+            <div class="form-group">
+                <label for="autoUpdateOnStartup" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="autoUpdateOnStartup" name="autoUpdateOnStartup" style="width: auto;">
+                    <span>启动时自动检查更新</span>
+                </label>
+                <div class="help-text">开启后，每次启动应用会检查是否有新版本并询问是否更新</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="requireLoginOnStartup" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="requireLoginOnStartup" name="requireLoginOnStartup" style="width: auto;">
+                    <span>每次开机都需要重新登录</span>
+                </label>
+                <div class="help-text">开启后，每次开机启动应用都需要重新登录；关闭后，登录状态会保持到下次手动退出登录</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="loginSuccessPatterns">登录成功检测模式</label>
+                <textarea id="loginSuccessPatterns" name="loginSuccessPatterns" rows="3" style="width: 100%; padding: 12px 15px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 14px; font-family: 'Courier New', monospace; resize: vertical;" placeholder="dashboard&#10;main&#10;home&#10;success"></textarea>
+                <div class="help-text">每行一个模式，当URL包含这些关键词时认为登录成功。例如：dashboard、main、home、success</div>
+            </div>
+            
+            <div class="button-group">
+                <button type="button" class="btn btn-secondary" id="resetBtn">重置</button>
+                <button type="button" class="btn btn-secondary" id="backBtn">返回主界面</button>
+                <button type="button" class="btn btn-secondary" id="checkUpdateBtn">检查更新</button>
+                <button type="submit" class="btn btn-primary">保存配置</button>
+            </div>
+            
+            <div class="status-message" id="statusMessage"></div>
+
+            <div class="update-progress-container" id="updateProgressContainer" style="display: none;">
+                <label style="font-size: 13px; color: #333;">更新下载进度</label>
+                <div class="update-progress-bar-wrapper">
+                    <div class="update-progress-bar" id="updateProgressBar"></div>
+                </div>
+                <div class="update-progress-text" id="updateProgressText"></div>
+            </div>
+        </form>
+        
+        <div class="example-urls">
+            <h4>示例URL：</h4>
+            <p><strong>本地文件：</strong></p>
+            <p>renderer/index.html</p>
+            <p>renderer/main.html</p>
+            <p><strong>网络URL：</strong></p>
+            <p>https://your-website.com/login</p>
+            <p>https://your-website.com/dashboard</p>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        // 加载当前配置
+        async function loadConfig() {
+            try {
+                const config = await ipcRenderer.invoke('get-config');
+                document.getElementById('loginUrl').value = config.loginUrl;
+                document.getElementById('mainUrl').value = config.mainUrl;
+                document.getElementById('transactionUrl').value = config.transactionUrl || config.mainUrl || '';
+                document.getElementById('imageUrl').value = config.imageUrl || '';
+                document.getElementById('requireLoginOnStartup').checked = config.requireLoginOnStartup;
+                document.getElementById('updateFeedUrl').value = config.updateFeedUrl || 'http://127.0.0.1:3000/update/';
+                document.getElementById('autoUpdateOnStartup').checked = config.autoUpdateOnStartup !== false;
+                
+                // 加载登录成功模式
+                const patterns = config.loginSuccessPatterns || [];
+                document.getElementById('loginSuccessPatterns').value = patterns.join('\n');
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                showMessage('加载配置失败', 'error');
+            }
+        }
+        
+        // 保存配置
+        async function saveConfig(loginUrl, mainUrl, transactionUrl, imageUrl, updateFeedUrl, autoUpdateOnStartup, requireLoginOnStartup, loginSuccessPatterns) {
+            try {
+                const r1 = await ipcRenderer.invoke('set-login-url', loginUrl);
+                if (r1 && r1.success === false) throw new Error(r1.error || '设置登录 URL 失败');
+
+                const r2 = await ipcRenderer.invoke('set-main-url', mainUrl);
+                if (r2 && r2.success === false) throw new Error(r2.error || '设置主页面 URL 失败');
+
+                const r2a = await ipcRenderer.invoke('set-transaction-url', transactionUrl || mainUrl);
+                if (r2a && r2a.success === false) throw new Error(r2a.error || '设置交易页面 URL 失败');
+
+                const r2b = await ipcRenderer.invoke('set-image-url', imageUrl);
+                if (r2b && r2b.success === false) throw new Error(r2b.error || '设置影像件 URL 失败');
+
+                const r3 = await ipcRenderer.invoke('set-update-feed-url', updateFeedUrl);
+                if (r3 && r3.success === false) throw new Error(r3.error || '设置更新服务器地址失败');
+
+                const r4 = await ipcRenderer.invoke('set-auto-update-on-startup', autoUpdateOnStartup);
+                if (r4 && r4.success === false) throw new Error(r4.error || '设置启动检查更新失败');
+
+                const r5 = await ipcRenderer.invoke('set-require-login-on-startup', requireLoginOnStartup);
+                if (r5 && r5.success === false) throw new Error(r5.error || '设置启动需登录失败');
+
+                const r6 = await ipcRenderer.invoke('set-login-success-patterns', loginSuccessPatterns);
+                if (r6 && r6.success === false) throw new Error(r6.error || '设置登录成功模式失败');
+
+                showMessage('配置保存成功！', 'success');
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                showMessage(error.message || '保存配置失败', 'error');
+            }
+        }
+        
+        // 显示消息
+        function showMessage(message, type) {
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 表单提交
+        document.getElementById('configForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loginUrl = document.getElementById('loginUrl').value.trim();
+            const mainUrl = document.getElementById('mainUrl').value.trim();
+            const transactionUrl = document.getElementById('transactionUrl').value.trim();
+            const imageUrl = document.getElementById('imageUrl').value.trim();
+            const updateFeedUrl = document.getElementById('updateFeedUrl').value.trim();
+            const autoUpdateOnStartup = document.getElementById('autoUpdateOnStartup').checked;
+            const requireLoginOnStartup = document.getElementById('requireLoginOnStartup').checked;
+            const loginSuccessPatternsText = document.getElementById('loginSuccessPatterns').value.trim();
+            
+            if (!loginUrl || !mainUrl || !updateFeedUrl) {
+                showMessage('请填写完整的URL信息', 'error');
+                return;
+            }
+
+            if (!updateFeedUrl.endsWith('/')) {
+                showMessage('更新服务器地址必须以 / 结尾', 'error');
+                return;
+            }
+            
+            // 处理登录成功模式
+            const loginSuccessPatterns = loginSuccessPatternsText
+                .split('\n')
+                .map(pattern => pattern.trim())
+                .filter(pattern => pattern.length > 0);
+            
+            await saveConfig(loginUrl, mainUrl, transactionUrl || mainUrl, imageUrl, updateFeedUrl, autoUpdateOnStartup, requireLoginOnStartup, loginSuccessPatterns);
+        });
+        
+        // 重置按钮
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            document.getElementById('loginUrl').value = 'renderer/index.html';
+            document.getElementById('mainUrl').value = 'renderer/main.html';
+            document.getElementById('transactionUrl').value = '';
+            document.getElementById('imageUrl').value = '';
+            document.getElementById('updateFeedUrl').value = 'http://127.0.0.1:8080/';
+            document.getElementById('autoUpdateOnStartup').checked = true;
+            document.getElementById('requireLoginOnStartup').checked = true;
+            document.getElementById('loginSuccessPatterns').value = 'dashboard\nmain\nhome\nsuccess';
+        });
+        
+        // 返回主界面按钮
+        document.getElementById('backBtn').addEventListener('click', () => {
+            const { ipcRenderer } = require('electron');
+            ipcRenderer.send('navigate-to-main');
+        });
+
+        // 立即打开分屏按钮
+        document.getElementById('openSplitDisplayBtn').addEventListener('click', async () => {
+            try {
+                const res = await ipcRenderer.invoke('open-split-display');
+                if (res && res.success) {
+                    showMessage(`分屏已打开（${res.displayCount} 个显示器）`, 'success');
+                } else if (res && res.error) {
+                    showMessage(res.error, 'error');
+                }
+            } catch (e) {
+                showMessage('打开分屏失败', 'error');
+            }
+        });
+
+        // 检查更新按钮
+        document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
+            try {
+                showMessage('正在检查更新…', 'success');
+                const res = await ipcRenderer.invoke('check-for-updates');
+                if (res && res.ok === false && res.error === 'unreachable') {
+                    showMessage('更新服务器不可达，已跳过更新检查', 'error');
+                }
+            } catch (e) {
+                showMessage('检查更新失败', 'error');
+            }
+        });
+
+        // 监听主进程的更新下载进度事件
+        ipcRenderer.on('update-download-progress', (_event, progress) => {
+            const container = document.getElementById('updateProgressContainer');
+            const bar = document.getElementById('updateProgressBar');
+            const text = document.getElementById('updateProgressText');
+
+            if (!container || !bar || !text) return;
+
+            container.style.display = 'block';
+
+            const percent = Math.max(0, Math.min(100, progress?.percent || 0));
+            bar.style.width = `${percent.toFixed(0)}%`;
+
+            const transferredMB = progress?.transferred ? (progress.transferred / (1024 * 1024)) : 0;
+            const totalMB = progress?.total ? (progress.total / (1024 * 1024)) : 0;
+            const speedKB = progress?.bytesPerSecond ? (progress.bytesPerSecond / 1024) : 0;
+
+            const parts = [`${percent.toFixed(0)}%`];
+            if (totalMB > 0) {
+                parts.push(`${transferredMB.toFixed(1)} / ${totalMB.toFixed(1)} MB`);
+            }
+            if (speedKB > 0) {
+                // 简单显示下载速度
+                if (speedKB > 1024) {
+                    parts.push(`${(speedKB / 1024).toFixed(1)} MB/s`);
+                } else {
+                    parts.push(`${speedKB.toFixed(0)} KB/s`);
+                }
+            }
+
+            text.textContent = parts.join(' · ');
+        });
+
+        // 监听主进程的更新下载完成事件
+        ipcRenderer.on('update-download-completed', (_event, info) => {
+            const container = document.getElementById('updateProgressContainer');
+            const bar = document.getElementById('updateProgressBar');
+            const text = document.getElementById('updateProgressText');
+
+            if (!container || !bar || !text) return;
+
+            container.style.display = 'block';
+            bar.style.width = '100%';
+            text.textContent = `下载完成${info?.version ? '，版本 ' + info.version : ''}，请按提示选择是否立即安装。`;
+        });
+        
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig();
+        });
+    </script>
+</body>
+</html>

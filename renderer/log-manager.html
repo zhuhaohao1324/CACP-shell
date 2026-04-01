@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CACP App</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .section-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .config-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .config-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .config-label {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        
+        .config-value {
+            color: #666;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        
+        .log-files {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-file {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .log-file-info {
+            flex: 1;
+        }
+        
+        .log-file-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .log-file-details {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .log-file-size {
+            font-family: 'Courier New', monospace;
+            color: #007bff;
+            font-weight: bold;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .status-message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-style: italic;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📋 日志管理</div>
+            <div class="subtitle">查看和管理应用日志文件</div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">
+                ⚙️ 日志配置
+            </div>
+            <div class="config-info" id="logConfig">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    加载配置中...
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">
+                📁 日志文件
+            </div>
+            <div class="log-files" id="logFiles">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    加载日志文件中...
+                </div>
+            </div>
+        </div>
+        
+        <div class="button-group">
+            <button class="btn btn-secondary" id="refreshBtn">🔄 刷新</button>
+            <button class="btn btn-secondary" id="backBtn">返回主界面</button>
+            <button class="btn btn-primary" id="openLogDirBtn">📂 打开日志目录</button>
+            <button class="btn btn-danger" id="clearLogsBtn">🗑️ 清理所有日志</button>
+        </div>
+        
+        <div class="status-message" id="statusMessage"></div>
+    </div>
+
+    <script>
+        const { ipcRenderer, shell } = require('electron');
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 格式化日期
+        function formatDate(date) {
+            return new Date(date).toLocaleString('zh-CN');
+        }
+        
+        // 加载日志配置
+        async function loadLogConfig() {
+            try {
+                const config = await ipcRenderer.invoke('get-log-config');
+                if (config) {
+                    const configHtml = `
+                        <div class="config-item">
+                            <div class="config-label">日志目录</div>
+                            <div class="config-value">${config.logDir}</div>
+                        </div>
+                        <div class="config-item">
+                            <div class="config-label">最大文件大小</div>
+                            <div class="config-value">${formatFileSize(config.maxFileSize)}</div>
+                        </div>
+                        <div class="config-item">
+                            <div class="config-label">保留文件数</div>
+                            <div class="config-value">${config.maxFiles} 个</div>
+                        </div>
+                        <div class="config-item">
+                            <div class="config-label">当前文件</div>
+                            <div class="config-value">${config.currentFile}</div>
+                        </div>
+                        <div class="config-item">
+                            <div class="config-label">当前文件大小</div>
+                            <div class="config-value">${formatFileSize(config.currentFileSize)}</div>
+                        </div>
+                        <div class="config-item">
+                            <div class="config-label">文件索引</div>
+                            <div class="config-value">${config.fileIndex}</div>
+                        </div>
+                    `;
+                    document.getElementById('logConfig').innerHTML = configHtml;
+                }
+            } catch (error) {
+                console.error('Failed to load log config:', error);
+                document.getElementById('logConfig').innerHTML = '<div class="empty-state">加载配置失败</div>';
+            }
+        }
+        
+        // 加载日志文件
+        async function loadLogFiles() {
+            try {
+                const logFiles = await ipcRenderer.invoke('get-log-files');
+                if (logFiles && logFiles.length > 0) {
+                    const filesHtml = logFiles.map(file => `
+                        <div class="log-file">
+                            <div class="log-file-info">
+                                <div class="log-file-name">${file.name}</div>
+                                <div class="log-file-details">
+                                    创建时间: ${formatDate(file.created)} | 
+                                    修改时间: ${formatDate(file.modified)}
+                                </div>
+                            </div>
+                            <div class="log-file-size">${formatFileSize(file.size)}</div>
+                        </div>
+                    `).join('');
+                    document.getElementById('logFiles').innerHTML = filesHtml;
+                } else {
+                    document.getElementById('logFiles').innerHTML = '<div class="empty-state">暂无日志文件</div>';
+                }
+            } catch (error) {
+                console.error('Failed to load log files:', error);
+                document.getElementById('logFiles').innerHTML = '<div class="empty-state">加载日志文件失败</div>';
+            }
+        }
+        
+        // 显示消息
+        function showMessage(message, type) {
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 刷新数据
+        async function refreshData() {
+            await Promise.all([
+                loadLogConfig(),
+                loadLogFiles()
+            ]);
+        }
+        
+        // 打开日志目录
+        document.getElementById('openLogDirBtn').addEventListener('click', async () => {
+            try {
+                const config = await ipcRenderer.invoke('get-log-config');
+                if (config) {
+                    shell.openPath(config.logDir);
+                }
+            } catch (error) {
+                console.error('Failed to open log directory:', error);
+                showMessage('打开日志目录失败', 'error');
+            }
+        });
+        
+        // 清理所有日志
+        document.getElementById('clearLogsBtn').addEventListener('click', async () => {
+            if (confirm('确定要清理所有日志文件吗？此操作不可恢复！')) {
+                try {
+                    const result = await ipcRenderer.invoke('clear-all-logs');
+                    if (result.success) {
+                        showMessage('日志文件清理成功！', 'success');
+                        await refreshData();
+                    } else {
+                        showMessage(`清理失败: ${result.error}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Failed to clear logs:', error);
+                    showMessage('清理日志文件失败', 'error');
+                }
+            }
+        });
+        
+        // 刷新按钮
+        document.getElementById('refreshBtn').addEventListener('click', refreshData);
+        
+        // 返回主界面按钮
+        document.getElementById('backBtn').addEventListener('click', () => {
+            ipcRenderer.send('navigate-to-main');
+        });
+        
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshData();
+        });
+    </script>
+</body>
+</html>
