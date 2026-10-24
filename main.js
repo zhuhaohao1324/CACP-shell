@@ -53,6 +53,7 @@ function applyChildWindowDisplayAndChrome(childWindow) {
       if (secondary && secondary.workArea) {
         const { x, y, width, height } = secondary.workArea;
         childWindow.setBounds({ x, y, width, height });
+        debugger;
       }
     }
   } catch (error) {
